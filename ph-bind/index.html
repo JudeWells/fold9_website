@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acid-On, Acid-Off: Designing pH-Dependent Protein Binders from First Principles — Fold9</title>
+<meta name="description" content="A first-principles walkthrough of pH-dependent protein binding: rational design mechanisms, thermodynamic linkage, PROPKA pH-selectivity scoring, and retrospective benchmarking.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="../fonts/GeistPixel-Square.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face {
+    font-family: "Geist Pixel";
+    src: url("../fonts/GeistPixel-Square.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+  }
+  :root {
+    color-scheme: dark;
+    --bg: #000000;
+    --surface: #0d0d10;
+    --surface-alt: #141418;
+    --border: #26262c;
+    --text: #ffffff;
+    --text-body: rgba(255, 255, 255, 0.88);
+    --text-muted: #a1a1aa;
+    --accent-teal: #2dd4bf;
+    --accent-blue: #60a5fa;
+    --accent-red: #f87171;
+  }
+  * { box-sizing: border-box; }
+  html {
+    background: var(--bg);
+    color: var(--text);
+    scroll-behavior: smooth;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text-body);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.72;
+    -webkit-font-smoothing: antialiased;
+  }
+  header.site-header {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 36px 24px 0;
+  }
+  .brand {
+    font-family: "Geist Pixel", monospace;
+    font-size: 22px;
+    color: var(--text);
+    text-decoration: none;
+    letter-spacing: 0.02em;
+  }
+  .brand:hover {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+  article {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 40px 24px 120px;
+  }
+  h1 {
+    margin: 0 0 32px;
+    font-family: "Geist Pixel", monospace;
+    font-size: clamp(32px, 5vw, 48px);
+    font-weight: 400;
+    line-height: 1.18;
+    color: var(--text);
+  }
+  h2 {
+    margin: 56px 0 18px;
+    font-family: "Geist Pixel", monospace;
+    font-size: clamp(21px, 3vw, 27px);
+    font-weight: 400;
+    line-height: 1.28;
+    color: var(--text);
+  }
+  h3 {
+    margin: 34px 0 12px;
+    font-family: "Geist Pixel", monospace;
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--text);
+  }
+  p {
+    margin: 0 0 20px;
+  }
+  p.lead-label {
+    margin: 28px 0 10px;
+    color: var(--text);
+    font-weight: 600;
+  }
+  strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+  em {
+    font-style: italic;
+  }
+  a {
+    color: var(--accent-blue);
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  a:focus-visible {
+    outline: 1px solid var(--text);
+    outline-offset: 4px;
+  }
+  ul, ol {
+    margin: 0 0 24px;
+    padding-left: 24px;
+  }
+  li {
+    margin-bottom: 10px;
+  }
+  li:last-child {
+    margin-bottom: 0;
+  }
+  figure {
+    margin: 36px 0 40px;
+    text-align: center;
+  }
+  figure img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+  }
+  figure.fig-narrow img {
+    max-width: 560px;
+    width: 100%;
+  }
+  figure.fig-medium img {
+    max-width: 680px;
+    width: 100%;
+  }
+  figcaption {
+    margin: 14px auto 0;
+    max-width: 720px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    text-align: left;
+  }
+  figcaption strong {
+    color: rgba(255, 255, 255, 0.86);
+  }
+  .eq-block {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 28px 0;
+    padding: 18px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow-x: auto;
+  }
+  .eq-math {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    color: var(--text);
+    font-size: 1.06em;
+  }
+  .eq-num {
+    flex-shrink: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  math {
+    font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Times New Roman", serif;
+  }
+  .table-wrap {
+    margin: 36px 0 40px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 1.45;
+    min-width: 540px;
+  }
+  caption {
+    caption-side: bottom;
+    margin-top: 14px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    text-align: left;
+  }
+  caption strong {
+    color: rgba(255, 255, 255, 0.86);
+  }
+  thead th {
+    padding: 12px 14px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface-alt);
+    border-top: 1.5px solid #4b4b56;
+    border-bottom: 1px solid #3f3f48;
+  }
+  tbody td, tfoot td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #1d1d22;
+    color: var(--text-body);
+  }
+  tbody tr:nth-child(odd) {
+    background: var(--surface);
+  }
+  tbody tr:nth-child(even) {
+    background: var(--bg);
+  }
+  tfoot td {
+    background: var(--surface-alt);
+    color: var(--text);
+    font-weight: 600;
+    border-top: 1px solid #3f3f48;
+  }
+  tfoot tr:last-child td {
+    border-bottom: 1.5px solid #4b4b56;
+  }
+  .num, th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .center, th.center {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .rho-pos { color: var(--accent-teal); font-weight: 600; }
+  .rho-neg { color: var(--accent-red); font-weight: 600; }
+  .rho-mean { color: var(--accent-blue); font-weight: 600; }
+  hr.appendix-rule {
+    margin: 72px 0 36px;
+    border: 0;
+    border-top: 1.5px solid #383842;
+  }
+  .appendix-kicker {
+    margin: 0 0 8px;
+    font-family: "Geist Pixel", monospace;
+    font-size: clamp(26px, 4vw, 34px);
+    color: var(--text);
+  }
+  @media (max-width: 640px) {
+    body { font-size: 16px; line-height: 1.68; }
+    header.site-header { padding: 24px 20px 0; }
+    article { padding: 28px 20px 84px; }
+    h2 { margin-top: 42px; }
+    .eq-block { padding: 14px 14px; font-size: 0.94em; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">Fold9</a>
+</header>
+
+<article>
+  <h1>Acid-On, Acid-Off: Designing pH-Dependent Protein Binders from First Principles</h1>
+
+  <p>In the recent Adaptyv and Anthropic protein design competition, three of the five targets challenged us to develop pH-dependent binders: that is, binders whose affinity for their target switches on or off in response to a small shift in pH. Because different tissues and cellular compartments maintain distinct pH levels, engineering pH sensitivity lets protein therapeutics act selectively where needed: potentially avoiding unwanted effects in healthy tissue or releasing cargo inside cells to enable binder recycling or cargo delivery. In this post, we walk through the biophysics of pH-dependent binding: starting with intuitive rational design mechanisms, moving to a first-principles derivation of a scoring function for acid-on and acid-off binders, and finishing with some retrospective benchmarking of this scoring function on published pH affinity datasets.</p>
+
+  <h2 id="acid-on-vs-acid-off">1. Acid-on vs. Acid-off</h2>
+
+  <p>Across these three challenges, pH-dependent binding ran in two opposite directions:</p>
+  <ul>
+    <li><strong>Acid-on (EGFR):</strong> design a binder that selectively engages EGFR in the mildly acidic tumour microenvironment (around pH 6.5) while showing little or no binding at normal physiological pH 7.4.</li>
+    <li><strong>Acid-off (TNF-&alpha; and TfR1):</strong> design binders that bind tightly at physiological pH 7.4, then release their target and recycle upon entering the acidic early endosome thereby allowing the binder to recycle (TNF-&alpha;) or dissociate from the receptor for intracellular delivery and transcytosis (TfR1).</li>
+  </ul>
+
+  <h2 id="how-ph-affects-protonation">2. How pH affects protonation and binding</h2>
+
+  <p>To understand how we design pH-dependent binders, it helps to first look at how pH affects proteins. pH measures the concentration of hydrogen ions (H<sup>+</sup>, or protons) in solution on a negative logarithmic scale: lowering the pH by one unit increases the proton concentration tenfold, making the solution more acidic. Because protons carry a positive charge, they can bind to specific sites on a protein called ionisable sites. When one of these sites binds a proton, it becomes &ldquo;protonated&rdquo;, shifting the electrostatic charge of that site to be more positive (or less negative) (<a href="#fig-ph-comparison">Figure 1</a>). Seven amino-acid side chains (aspartate, glutamate, histidine, cysteine, tyrosine, lysine, and arginine) are capable of changing their protonation state in response to pH. Whether a particular site is protonated at a given pH depends on its local atomic environment.</p>
+
+  <figure id="fig-ph-comparison">
+    <img src="figures/fig_01_ph_comparison.png" alt="Comparison of high pH (7.4) with few protonated sites versus low pH (6.0) with many protonated sites on proteins">
+    <figcaption><strong>Figure 1.</strong> Lowering solution pH increases the concentration of free protons (H<sup>+</sup>), driving more ionisable sites on a protein into their protonated (more positively charged) state.</figcaption>
+  </figure>
+
+  <p>One important detail is that protonation is dynamic: any individual site on a protein constantly switches between its protonated and deprotonated states as hydrogen ions bind and release. When we talk about a site&rsquo;s protonation state at a given pH, we are therefore referring to a probability: specifically, the fraction of time a single site spends protonated, or equivalently, the proportion of protein molecules in a population that carry a proton at that site at any given moment. Thinking of protonation as a probability distribution over the two states, we can plot a site&rsquo;s protonation probability as a function of pH, called its <strong>titration curve</strong>, and ask: at what pH is a given site 50% likely to be protonated? That pH is the site&rsquo;s p<em>K</em><sub>a</sub>, and it is also the pH around which small changes in pH produce the largest shifts in protonation. Looking at the reference p<em>K</em><sub>a</sub> values for the seven ionisable side chains (<a href="#fig-sidechain-protonation">Figure 2</a>), six out of seven lie far outside our operating window of pH 6.5 to 7.4, so in isolation, moving between pH 7.4 and pH 6.5 leaves their protonation essentially unchanged.</p>
+
+  <figure id="fig-sidechain-protonation">
+    <img src="figures/fig_02_sidechain_protonation.png" alt="Reference titration curves from pH 0 to 14 for aspartate, glutamate, cysteine, tyrosine, lysine, arginine, and histidine">
+    <figcaption><strong>Figure 2.</strong> Reference titration curves across pH 0&ndash;14 for the seven ionisable amino-acid side chains. The actual p<em>K</em><sub>a</sub> of a site depends on its local atomic environment, not just the amino-acid identity.</figcaption>
+  </figure>
+
+  <p>Histidine is the standout exception (<a href="#fig-his-titration">Figure 3</a>): with a reference p<em>K</em><sub>a</sub> of 6.5, stepping from physiological pH 7.4 down to pH 6.5 increases its protonation probability from ~11% to 50%, and this 4.5-fold change in protonation makes histidine a natural building block for a pH switch. Still, these are only reference values: in folded proteins, local structure and electrostatics can shift a site&rsquo;s p<em>K</em><sub>a</sub> by &plusmn;1&ndash;3 units (and occasionally more), which can pull other side chains into the switching window.</p>
+
+  <figure id="fig-his-titration">
+    <img src="figures/fig_03_his_titration.png" alt="Histidine side-chain protonation equilibrium, titration curve highlighting pH 6.5 and pH 7.4, and population diagram">
+    <figcaption><strong>Figure 3.</strong> Histidine protonation equilibrium and titration curve.</figcaption>
+  </figure>
+
+  <p>Now that we see how pH reshapes protonation and local charge, the next step is connecting charge to binding affinity. A major contribution to protein&ndash;protein binding comes from electrostatic complementarity between the two surfaces. Much like magnetic poles, like charges repel each other, whereas opposite charges attract and form favourable contacts. Examples of these favourable contacts include hydrogen bonds between partial charges, and salt bridges that pair full, opposite formal charges alongside a hydrogen bond. This gives us a mechanism for pH-dependent binding: a shift in pH alters protonation, which alters local electrostatic charges, which in turn can tip binding interactions between favourable and unfavourable.</p>
+
+  <h2 id="intuitive-strategies">3. Intuitive strategies for acid-on and acid-off binders</h2>
+
+  <p>Coupling histidine&rsquo;s protonation switch between pH 7.4 and acidic pH with electrostatic attraction or repulsion (either across the binding interface or within the binder itself) suggests several rational design strategies.</p>
+
+  <p class="lead-label">Acid-on strategies (<a href="#fig-acid-on-strategies">Figure 4</a>):</p>
+  <ul>
+    <li><strong>Interface histidine salt bridge:</strong> place a histidine on the binder opposite an acidic (negatively charged) residue such as Asp<sup>&minus;</sup>/Glu<sup>&minus;</sup> on the target so that protonation at low pH (His<sup>0</sup> &rarr; His<sup>+</sup>) forms a stabilising salt bridge.</li>
+    <li><strong>Revealed paratope:</strong> tether a masking latch over the binding interface using paired histidines so that +/+ repulsion at low pH flips the latch open and exposes the paratope.</li>
+  </ul>
+
+  <figure id="fig-acid-on-strategies">
+    <img src="figures/fig_04_acid_on_strategies.png" alt="Acid-on binder design strategies: interface histidine salt bridge and revealed paratope pH-switchable latch">
+    <figcaption><strong>Figure 4.</strong> Intuitive acid-on binder design strategies.</figcaption>
+  </figure>
+
+  <p class="lead-label">Acid-off strategies (<a href="#fig-acid-off-strategies">Figure 5</a>):</p>
+  <ul>
+    <li><strong>Paired histidine repulsion across the interface:</strong> pack neutral histidines opposite one another across the binder&ndash;target interface so they fit cleanly at pH 7.4, but repel (+/+) and drive dissociation when simultaneously protonated at acidic pH.</li>
+    <li><strong>Double-histidine binder destabilisation:</strong> bury two neutral histidines inside the binder core so the binder folds and binds at pH 7.4, whereas internal +/+ repulsion upon protonation destabilises the fold and releases the target.</li>
+  </ul>
+
+  <figure id="fig-acid-off-strategies">
+    <img src="figures/fig_05_acid_off_strategies.png" alt="Acid-off binder design strategies: paired histidine repulsion across interface and double-histidine binder destabilisation">
+    <figcaption><strong>Figure 5.</strong> Intuitive acid-off binder design strategies.</figcaption>
+  </figure>
+
+  <p>These histidine-centric designs have the advantage of being easy to picture and interpret, but they rely on a simplified view of electrostatics: they focus on one or two hand-picked histidines and assume each site behaves close to its reference p<em>K</em><sub>a</sub>. In reality, local protein environments can shift p<em>K</em><sub>a</sub> values substantially, pulling other residues into play or muting a histidine we hoped would switch. Furthermore, every ionisable group on both the binder and the target contributes to the overall pH sensitivity. To address these limitations, in the next section, we use basic thermodynamics to account for all ionisable sites systematically and turn structure-based p<em>K</em><sub>a</sub> predictions into a single acid-on or acid-off ranking score.</p>
+
+  <h2 id="thermodynamics">4. Thermodynamics of pH-dependent binding</h2>
+
+  <p>We start by introducing the thermodynamic free energy <em>G</em>. Free energy is a single scalar value associated with each molecular state that governs state probabilities at equilibrium: the <em>lower</em> a state&rsquo;s free energy, the <em>higher</em> the probability of observing that state, with the free-energy difference between two states determining how strongly one is favoured over the other (<a href="#fig-1d-energy-landscape">Figure 6</a>).</p>
+
+  <figure id="fig-1d-energy-landscape" class="fig-narrow">
+    <img src="figures/fig_06_1d_energy_landscape.png" alt="Conceptual 1D free-energy landscape with higher-energy and lower-energy states separated by a barrier">
+    <figcaption><strong>Figure 6.</strong> A conceptual 1D free-energy landscape with a higher-energy state and a lower-energy state. Although thermal motion constantly jostles molecules between wells, more molecules populate the lower-energy state at equilibrium.</figcaption>
+  </figure>
+
+  <p>We can express binding affinity as the change in free energy upon going from the unbound state to the bound state:</p>
+
+  <div class="eq-block" id="eq-1">
+    <div class="eq-math">
+      <math display="block">
+        <mrow>
+          <msub><mrow><mi>&Delta;</mi><mi>G</mi></mrow><mtext>binding</mtext></msub>
+          <mo>=</mo>
+          <msub><mi>G</mi><mtext>bound</mtext></msub>
+          <mo>&minus;</mo>
+          <msub><mi>G</mi><mtext>unbound</mtext></msub>
+          <mo>.</mo>
+        </mrow>
+      </math>
+    </div>
+    <span class="eq-num">(1)</span>
+  </div>
+
+  <p>The more negative &Delta;<em>G</em><sub>binding</sub>, the more strongly the bound complex is favoured over the separated proteins.</p>
+
+  <p>To model how protonation couples to binding, let&rsquo;s start with a single ionisable site (we will generalise to all sites on the complex in the next section). Let <em>U</em> and <em>B</em> denote the <strong>unbound</strong> and <strong>bound</strong> states of the proteins, and let 0 and <em>H</em> denote the <strong>deprotonated</strong> and <strong>protonated</strong> states of the site. Pairing binding with protonation gives four molecular states:</p>
+  <ul>
+    <li><strong>Unbound, deprotonated</strong> (<em>U</em>, 0)</li>
+    <li><strong>Bound, deprotonated</strong> (<em>B</em>, 0)</li>
+    <li><strong>Unbound, protonated</strong> (<em>U</em>, <em>H</em>)</li>
+    <li><strong>Bound, protonated</strong> (<em>B</em>, <em>H</em>)</li>
+  </ul>
+
+  <p>We can arrange these four states into the thermodynamic cycle shown in <a href="#fig-thermo-cycle">Figure 7</a>, with (<em>U</em>, 0) at the top-left and (<em>B</em>, <em>H</em>) at the bottom-right: moving horizontally binds the proteins (<em>U</em> &rarr; <em>B</em>), and moving vertically protonates the site (0 &rarr; <em>H</em>). To label the free-energy change along each edge, we use the <strong>subscript</strong> to name the transition being measured (binding or protonation) and the <strong>superscript</strong> to record the state descriptor that stays fixed along that step (0 or <em>H</em> during binding; <em>U</em> or <em>B</em> during protonation). Thus &Delta;<em>G</em><sup>0</sup><sub>binding</sub> is the free-energy change of binding while deprotonated, whereas &Delta;<em>G</em><sup><em>B</em></sup><sub>protonation</sub> is the free-energy change of picking up a proton while bound.</p>
+
+  <figure id="fig-thermo-cycle" class="fig-medium">
+    <img src="figures/fig_07_thermo_cycle.png" alt="Thermodynamic cycle linking binding and protonation across the four molecular states">
+    <figcaption><strong>Figure 7.</strong> Thermodynamic cycle linking binding and protonation.</figcaption>
+  </figure>
+
+  <p>Because free energy is a state function, the total free-energy change between (<em>U</em>, 0) and (<em>B</em>, <em>H</em>) depends only on those starting and ending states, not on the path taken between them. Binding first and then picking up a proton (green path in <a href="#fig-thermo-cycle">Figure 7</a>) must therefore have the exact same total &Delta;<em>G</em> as picking up a proton first and then binding (orange path):</p>
+
+  <div class="eq-block" id="eq-2">
+    <div class="eq-math">
+      <math display="block">
+        <mrow>
+          <msubsup><mrow><mi>&Delta;</mi><mi>G</mi></mrow><mtext>binding</mtext><mn>0</mn></msubsup>
+          <mo>+</mo>
+          <msubsup><mrow><mi>&Delta;</mi><mi>G</mi></mrow><mtext>protonation</mtext><mi>B</mi></msubsup>
+          <mo>=</mo>
+          <msubsup><mrow><mi>&Delta;</mi><mi>G</mi></mrow><mtext>protonation</mtext><mi>U</mi></msubsup>
+          <mo>+</mo>
+          <msubsup><mrow><mi>&Delta;</mi><mi>G</mi></mrow><mtext>binding</mtext><mi>H</mi></msubsup>
+          <mo>.</mo>
+        </mrow>
+      </math>
+    </div>
+    <span class="eq-num">(2)</span>
+  </div>
+
+  <p>Subtracting &Delta;<em>G</em><sup>0</sup><sub>binding</sub> + &Delta;<em>G</em><sup><em>U</em></sup><sub>protonation</sub> from both sides gives a useful equality for our proposed scoring function:</p>
+
+  <div class="eq-block" id="eq-equivalence">
+    <div class="eq-math">
+      <math display="block">
+        <mrow>
+          <msubsup><mrow><mi>&Delta;</mi><mi>G</mi></mrow><mtext>binding</mtext><mi>H</mi></msubsup>
+          <mo>&minus;</mo>
+          <msubsup><mrow><mi>&Delta;</mi><mi>G</mi></mrow><mtext>binding</mtext><mn>0</mn></msubsup>
+          <mo>=</mo>
+          <msubsup><mrow><mi>&Delta;</mi><mi>G</mi></mrow><mtext>protonation</mtext><mi>B</mi></msubsup>
+          <mo>&minus;</mo>
+          <msubsup><mrow><mi>&Delta;</mi><mi>G</mi></mrow><mtext>protonation</mtext><mi>U</mi></msubsup>
+          <mo>.</mo>
+        </mrow>
+      </math>
+    </div>
+    <span class="eq-num">(3)</span>
+  </div>
+
+  <p>In words, the amount by which protonation strengthens binding is identical to the amount by which binding favours protonation.</p>
+
+  <p>Now let&rsquo;s connect this back to our goal of designing an <strong>acid-on</strong> binder that binds at pH 6.5 while staying unbound at pH 7.4. For an ionisable site to act as an acid-on switch across this pH step, it must satisfy two conditions:</p>
+  <ol>
+    <li><strong>Protonation must favour binding:</strong> lowering the pH increases protonation, so binding needs to be more favourable when the site is protonated than when it is deprotonated&mdash;meaning we want &Delta;<em>G</em><sup><em>H</em></sup><sub>binding</sub> &minus; &Delta;<em>G</em><sup>0</sup><sub>binding</sub> to be as negative as possible. By <a href="#eq-equivalence">Eq. (3)</a>, this is equivalent to making &Delta;<em>G</em><sup><em>B</em></sup><sub>protonation</sub> &minus; &Delta;<em>G</em><sup><em>U</em></sup><sub>protonation</sub> as negative as possible: the site must hold onto a proton more tightly in the bound complex than in the unbound state.</li>
+    <li><strong>Protonation must actually shift between pH 7.4 and pH 6.5:</strong> if the site stays nearly 100% protonated or nearly 100% deprotonated across both pH values, changing the pH within our operating window won&rsquo;t change its state.</li>
+  </ol>
+
+  <p>Rewriting the binding shift in terms of protonation (&Delta;<em>G</em><sup><em>B</em></sup><sub>protonation</sub> &minus; &Delta;<em>G</em><sup><em>U</em></sup><sub>protonation</sub>) is useful because a site&rsquo;s tendency to hold a proton is captured directly by its p<em>K</em><sub>a</sub>: a higher p<em>K</em><sub>a</sub> means tighter proton binding (more negative &Delta;<em>G</em><sub>protonation</sub>). Consequently, &Delta;<em>G</em><sup><em>B</em></sup><sub>protonation</sub> &lt; &Delta;<em>G</em><sup><em>U</em></sup><sub>protonation</sub> simply means that binding shifts the site&rsquo;s p<em>K</em><sub>a</sub> <em>upward</em> (p<em>K</em><sub>a</sub><sup><em>B</em></sup> &gt; p<em>K</em><sub>a</sub><sup><em>U</em></sup>); see <a href="#app-propka-score">Appendix A</a> for a worked single-site example (<a href="#fig-acid-on-linkage">Figure 8</a>).</p>
+
+  <h2 id="scoring-propka">5. Scoring whole complexes with PROPKA</h2>
+
+  <p>In reality, both the unbound proteins and the bound complex contain many ionisable sites, giving rise to 2<sup><em>N</em></sup> possible protonation combinations across <em>N</em> sites. At any given pH, a protein fluctuates across all of these protonation microstates according to their equilibrium probabilities. To a first approximation, we can treat the sites as independent two-state switches, so the total pH-dependent shift in binding free energy across the whole complex is simply the sum of the single-site contributions.</p>
+
+  <p>Because many fast computational tools can estimate p<em>K</em><sub>a</sub> values directly from 3D coordinates, this gives us a practical structure-based scoring recipe. Using one such tool, <strong>PROPKA</strong>, on both the predicted structures of the bound complex and the unbound proteins gives two numbers for every ionisable site <em>i</em> across the binder and the target: its unbound p<em>K</em><sub>a,<em>i</em></sub><sup><em>U</em></sup> and its bound p<em>K</em><sub>a,<em>i</em></sub><sup><em>B</em></sup>.</p>
+
+  <p>Intuitively, we combine all of those (p<em>K</em><sub>a,<em>i</em></sub><sup><em>U</em></sup>, p<em>K</em><sub>a,<em>i</em></sub><sup><em>B</em></sup>) pairs into a single ranking score <em>S</em> by summing each site&rsquo;s contribution across the [pH<sub>low</sub>, pH<sub>high</sub>] window: a site whose p<em>K</em><sub>a</sub> shifts upward on binding (p<em>K</em><sub>a,<em>i</em></sub><sup><em>B</em></sup> &gt; p<em>K</em><sub>a,<em>i</em></sub><sup><em>U</em></sup>) near our target window adds a positive term (favouring acid-on binding), a site whose p<em>K</em><sub>a</sub> shifts downward (p<em>K</em><sub>a,<em>i</em></sub><sup><em>B</em></sup> &lt; p<em>K</em><sub>a,<em>i</em></sub><sup><em>U</em></sup>) adds a negative term (favouring acid-off release), and any site that stays permanently protonated or permanently deprotonated across both pH values contributes essentially zero. When summed over every ionisable group, our score <em>S</em> equals the predicted log-ratio of apparent affinities at our two pH levels, log<sub>10</sub>[<em>K</em><sub>d</sub>(pH<sub>high</sub>) / <em>K</em><sub>d</sub>(pH<sub>low</sub>)]. So <em>S</em> = +1 corresponds to a 10-fold tighter apparent <em>K</em><sub>d</sub> at pH<sub>low</sub> than at pH<sub>high</sub>, and for acid-off designs we simply rank candidates by &minus;<em>S</em>. See <a href="#app-propka-score">Appendix A</a> for the full derivation of <em>S</em> (<a href="#eq-acid-on-score">Eq. (5)</a>) and the worked numerical example.</p>
+
+  <p>One important limitation of this scoring approach is that it assumes rigid structures: it only compares p<em>K</em><sub>a</sub> shifts between a single bound conformation and the corresponding unbound coordinates. As a result, it cannot account for pH-dependent binding driven by large conformational changes such as the <em>revealed paratope</em> latch-opening mechanism or <em>double-histidine binder destabilisation</em> (partial unfolding of the binder core) from our intuitive strategies above. Capturing those mechanisms would require modelling alternative pH-dependent conformational states explicitly.</p>
+
+  <h2 id="benchmark">6. Benchmarking PROPKA on historical binding data</h2>
+
+  <p>Before using our PROPKA pH-selectivity score to guide new designs, we tested how well it ranks real pH-dependent binders on historical experimental data. We compiled data from eight published binding affinity panels where <em>K</em><sub>d</sub> was measured at two or more pH levels; these all happened to be antibody panels. These measurements span four targets (HER2, FcRn, C5, and CTLA-4), resulting in 83 paired-<em>K</em><sub>d</sub> measurements in total, covering both acid-on and acid-off regimes.</p>
+
+  <p>We first predicted each bound complex from sequence alone using five ESMFold2-Fast samples, selected the single structure with the lowest cross-partner predicted aligned error (<strong>Best-PAE</strong>), and generated the unbound target and binder structures by removing the opposite partner from the predicted structure of the complex without relaxing coordinates. Within each assay panel, we evaluated the Spearman rank correlation (&rho;) between the PROPKA pH-selectivity score <em>S</em> and the experimental pH selectivity log<sub>10</sub>[<em>K</em><sub>d</sub>(pH<sub>high</sub>) / <em>K</em><sub>d</sub>(pH<sub>low</sub>)].</p>
+
+  <div class="table-wrap" id="tab-propka-benchmark">
+    <table>
+      <caption><strong>Table 1.</strong> Within-panel Spearman rank correlation (&rho;) between the PROPKA pH-selectivity score <em>S</em> and experimental pH selectivity log<sub>10</sub>[<em>K</em><sub>d</sub>(pH<sub>high</sub>)/<em>K</em><sub>d</sub>(pH<sub>low</sub>)] across eight historical paired-<em>K</em><sub>d</sub> panels, using the Best-PAE predicted complex.</caption>
+      <thead>
+        <tr>
+          <th>Target</th>
+          <th>Panel</th>
+          <th class="center">pH window</th>
+          <th class="center"><em>n</em></th>
+          <th class="num">Best-PAE &rho;</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>HER2</td>
+          <td>bH1&ndash;HER2 (Sulea 2020)</td>
+          <td class="center">5.0 / 7.4</td>
+          <td class="center">8</td>
+          <td class="num rho-pos">+0.762</td>
+        </tr>
+        <tr>
+          <td>FcRn</td>
+          <td>Borrok 2015 T1 (HB20.3)</td>
+          <td class="center">6.0 / 7.4</td>
+          <td class="center">13</td>
+          <td class="num rho-pos">+0.566</td>
+        </tr>
+        <tr>
+          <td>FcRn</td>
+          <td>Borrok 2015 T2 (motavizumab)</td>
+          <td class="center">6.0 / 7.4</td>
+          <td class="center">6</td>
+          <td class="num">+0.257</td>
+        </tr>
+        <tr>
+          <td>FcRn</td>
+          <td>Borrok 2015 T3 (motavizumab 434-scan)</td>
+          <td class="center">6.0 / 7.4</td>
+          <td class="center">8</td>
+          <td class="num rho-pos">+0.548</td>
+        </tr>
+        <tr>
+          <td>FcRn</td>
+          <td>Lafrance-Vanasse 2025 S2</td>
+          <td class="center">6.0 / 7.4</td>
+          <td class="center">32</td>
+          <td class="num">+0.247</td>
+        </tr>
+        <tr>
+          <td>FcRn</td>
+          <td>Grevys 2018</td>
+          <td class="center">5.5 / 7.4</td>
+          <td class="center">3</td>
+          <td class="num rho-neg">&minus;0.500</td>
+        </tr>
+        <tr>
+          <td>C5</td>
+          <td>Sheridan 2018 Table 1 (eculizumab)</td>
+          <td class="center">6.0 / 7.4</td>
+          <td class="center">7</td>
+          <td class="num rho-pos">+0.571</td>
+        </tr>
+        <tr>
+          <td>CTLA-4</td>
+          <td>Lee 2022</td>
+          <td class="center">6.0 / 7.4</td>
+          <td class="center">6</td>
+          <td class="num">+0.143</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3">Mean across panels</td>
+          <td class="center">83</td>
+          <td class="num rho-mean">+0.324</td>
+        </tr>
+        <tr>
+          <td colspan="3"><em>n</em>-weighted mean</td>
+          <td class="center">83</td>
+          <td class="num rho-mean">+0.369</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <p>Across these historical panels (<a href="#tab-propka-benchmark">Table 1</a>), the PROPKA pH-selectivity score achieves a positive rank correlation on seven of the eight assays: it performs well on the mixed acid-on/acid-off bH1&ndash;HER2 panel (&rho; = +0.762), the acid-off C5&ndash;eculizumab series (&rho; = +0.571), and two of the Borrok FcRn panels (&rho; = +0.566 and +0.548), while showing weaker predictive power on the largest 32-variant FcRn panel (&rho; = +0.247) and the small CTLA-4 series (&rho; = +0.143), and failing on the small (<em>n</em> = 3) Grevys panel (&rho; = &minus;0.500). Taken together, these results show that the PROPKA pH-selectivity score captures a moderate amount of real signal. Where it falls short, we suspect the main culprits are errors in structure prediction, errors in PROPKA&rsquo;s p<em>K</em><sub>a</sub> estimates, and simplifying assumptions such as site independence and no conformational rearrangement.</p>
+
+  <p>This retrospective benchmark was also constrained by available public data, which restricted us to ranking point mutations in antibody panels. Adaptyv&rsquo;s upcoming competition dataset will offer a much broader test, contributing hundreds of new pH-paired affinity measurements across three novel targets and extending the evaluation beyond antibodies to diverse <em>de novo</em> minibinders.</p>
+
+  <hr class="appendix-rule">
+  <p class="appendix-kicker">Appendix</p>
+
+  <h2 id="app-propka-score" style="margin-top: 20px;">A. Deriving the PROPKA pH-selectivity score</h2>
+
+  <p>How do we combine all of the (p<em>K</em><sub>a,<em>i</em></sub><sup><em>U</em></sup>, p<em>K</em><sub>a,<em>i</em></sub><sup><em>B</em></sup>) pairs predicted by PROPKA with our acidic target pH<sub>low</sub> (6.5) and physiological pH<sub>high</sub> (7.4) into a single acid-on ranking score? At any given pH, the quantity 10<sup>p<em>K</em><sub>a,<em>i</em></sub> &minus; pH</sup> gives the odds of site <em>i</em> being protonated relative to deprotonated (1:1 when pH = p<em>K</em><sub>a,<em>i</em></sub>, larger at lower pH, and smaller at higher pH). For every 1 deprotonated molecule, protonation adds 10<sup>p<em>K</em><sub>a,<em>i</em></sub> &minus; pH</sup> protonated molecules alongside it, so the total population (deprotonated plus protonated) is 1 + 10<sup>p<em>K</em><sub>a,<em>i</em></sub> &minus; pH</sup> times the deprotonated population. For a single titrating site <em>i</em> with fully deprotonated dissociation constant <em>K</em><sub>d</sub><sup>0</sup>, the ratio of total unbound to total bound species therefore gives the apparent dissociation constant at a given pH:</p>
+
+  <div class="eq-block" id="eq-4">
+    <div class="eq-math">
+      <math display="block">
+        <mrow>
+          <msub><mi>K</mi><mi>d</mi></msub>
+          <mrow><mo stretchy="false">(</mo><mtext>pH</mtext><mo stretchy="false">)</mo></mrow>
+          <mo>=</mo>
+          <msubsup><mi>K</mi><mi>d</mi><mn>0</mn></msubsup>
+          <mspace width="0.2em"/>
+          <mfrac>
+            <mrow>
+              <mn>1</mn><mo>+</mo>
+              <msup>
+                <mn>10</mn>
+                <mrow>
+                  <msubsup><mrow><mtext>p</mtext><mi>K</mi></mrow><mrow><mi>a</mi><mo>,</mo><mi>i</mi></mrow><mi>U</mi></msubsup>
+                  <mo>&minus;</mo><mtext>pH</mtext>
+                </mrow>
+              </msup>
+            </mrow>
+            <mrow>
+              <mn>1</mn><mo>+</mo>
+              <msup>
+                <mn>10</mn>
+                <mrow>
+                  <msubsup><mrow><mtext>p</mtext><mi>K</mi></mrow><mrow><mi>a</mi><mo>,</mo><mi>i</mi></mrow><mi>B</mi></msubsup>
+                  <mo>&minus;</mo><mtext>pH</mtext>
+                </mrow>
+              </msup>
+            </mrow>
+          </mfrac>
+          <mo>.</mo>
+        </mrow>
+      </math>
+    </div>
+    <span class="eq-num">(4)</span>
+  </div>
+
+  <p>Comparing binding at pH<sub>high</sub> and pH<sub>low</sub> cancels <em>K</em><sub>d</sub><sup>0</sup>: taking log<sub>10</sub>[<em>K</em><sub>d</sub>(pH<sub>high</sub>) / <em>K</em><sub>d</sub>(pH<sub>low</sub>)] and summing over all independent titrating sites <em>i</em> yields our acid-on ranking score:</p>
+
+  <div class="eq-block" id="eq-acid-on-score">
+    <div class="eq-math">
+      <math display="block">
+        <mrow>
+          <mi>S</mi>
+          <mo>=</mo>
+          <munder><mo>&sum;</mo><mi>i</mi></munder>
+          <mo>[</mo>
+          <msub><mtext>log</mtext><mn>10</mn></msub>
+          <mo>(</mo>
+          <mfrac>
+            <mrow>
+              <mn>1</mn><mo>+</mo>
+              <msup>
+                <mn>10</mn>
+                <mrow>
+                  <msubsup><mrow><mtext>p</mtext><mi>K</mi></mrow><mrow><mi>a</mi><mo>,</mo><mi>i</mi></mrow><mi>B</mi></msubsup>
+                  <mo>&minus;</mo><msub><mtext>pH</mtext><mtext>low</mtext></msub>
+                </mrow>
+              </msup>
+            </mrow>
+            <mrow>
+              <mn>1</mn><mo>+</mo>
+              <msup>
+                <mn>10</mn>
+                <mrow>
+                  <msubsup><mrow><mtext>p</mtext><mi>K</mi></mrow><mrow><mi>a</mi><mo>,</mo><mi>i</mi></mrow><mi>U</mi></msubsup>
+                  <mo>&minus;</mo><msub><mtext>pH</mtext><mtext>low</mtext></msub>
+                </mrow>
+              </msup>
+            </mrow>
+          </mfrac>
+          <mo>)</mo>
+          <mo>&minus;</mo>
+          <msub><mtext>log</mtext><mn>10</mn></msub>
+          <mo>(</mo>
+          <mfrac>
+            <mrow>
+              <mn>1</mn><mo>+</mo>
+              <msup>
+                <mn>10</mn>
+                <mrow>
+                  <msubsup><mrow><mtext>p</mtext><mi>K</mi></mrow><mrow><mi>a</mi><mo>,</mo><mi>i</mi></mrow><mi>B</mi></msubsup>
+                  <mo>&minus;</mo><msub><mtext>pH</mtext><mtext>high</mtext></msub>
+                </mrow>
+              </msup>
+            </mrow>
+            <mrow>
+              <mn>1</mn><mo>+</mo>
+              <msup>
+                <mn>10</mn>
+                <mrow>
+                  <msubsup><mrow><mtext>p</mtext><mi>K</mi></mrow><mrow><mi>a</mi><mo>,</mo><mi>i</mi></mrow><mi>U</mi></msubsup>
+                  <mo>&minus;</mo><msub><mtext>pH</mtext><mtext>high</mtext></msub>
+                </mrow>
+              </msup>
+            </mrow>
+          </mfrac>
+          <mo>)</mo>
+          <mo>]</mo>
+          <mo>.</mo>
+        </mrow>
+      </math>
+    </div>
+    <span class="eq-num">(5)</span>
+  </div>
+
+  <p>We can verify directly that <em>S</em> encodes both of our design requirements:</p>
+  <ul>
+    <li><strong>Protonation must favour binding (p<em>K</em><sub>a,<em>i</em></sub><sup><em>B</em></sup> &gt; p<em>K</em><sub>a,<em>i</em></sub><sup><em>U</em></sup>).</strong> If binding does not shift a site&rsquo;s p<em>K</em><sub>a</sub> (p<em>K</em><sub>a,<em>i</em></sub><sup><em>B</em></sup> = p<em>K</em><sub>a,<em>i</em></sub><sup><em>U</em></sup>), every ratio is 1 and log<sub>10</sub>(1) = 0. When binding shifts p<em>K</em><sub>a</sub> upward (p<em>K</em><sub>a,<em>i</em></sub><sup><em>B</em></sup> &gt; p<em>K</em><sub>a,<em>i</em></sub><sup><em>U</em></sup>, equivalent to &Delta;<em>G</em><sup><em>B</em></sup><sub>protonation</sub> &lt; &Delta;<em>G</em><sup><em>U</em></sup><sub>protonation</sub>), the site holds onto a proton more tightly in the complex, making the pH<sub>low</sub> term larger than the pH<sub>high</sub> term and giving a positive contribution to <em>S</em>. Conversely, p<em>K</em><sub>a,<em>i</em></sub><sup><em>B</em></sup> &lt; p<em>K</em><sub>a,<em>i</em></sub><sup><em>U</em></sup> yields <em>S</em> &lt; 0, favouring acid-off release&mdash;so for acid-off challenges we simply rank candidates by &minus;<em>S</em>.</li>
+    <li><strong>The shift must fall near the [pH<sub>low</sub>, pH<sub>high</sub>] window.</strong> If both p<em>K</em><sub>a,<em>i</em></sub><sup><em>B</em></sup> and p<em>K</em><sub>a,<em>i</em></sub><sup><em>U</em></sup> lie far below pH<sub>low</sub> (always deprotonated), then 10<sup>p<em>K</em><sub>a</sub> &minus; pH</sup> &approx; 0 and both log<sub>10</sub> terms vanish. If both lie far above pH<sub>high</sub> (always protonated), then 1 + 10<sup>p<em>K</em><sub>a</sub> &minus; pH</sup> &approx; 10<sup>p<em>K</em><sub>a</sub> &minus; pH</sup>, so both log<sub>10</sub> terms approach p<em>K</em><sub>a,<em>i</em></sub><sup><em>B</em></sup> &minus; p<em>K</em><sub>a,<em>i</em></sub><sup><em>U</em></sup> and cancel out when subtracted. Only sites whose protonation state meaningfully shifts across [pH<sub>low</sub>, pH<sub>high</sub>] contribute to <em>S</em>.</li>
+  </ul>
+
+  <p>When summed over every modelled titrating group, the score <em>S</em> equals log<sub>10</sub>[<em>K</em><sub>d</sub>(pH<sub>high</sub>) / <em>K</em><sub>d</sub>(pH<sub>low</sub>)], so <em>S</em> = +1 corresponds to a 10-fold tighter apparent <em>K</em><sub>d</sub> at pH<sub>low</sub> than at pH<sub>high</sub>.</p>
+
+  <h3>A.1 Worked single-site example</h3>
+
+  <p><a href="#fig-acid-on-linkage">Figure 8</a> illustrates this linkage on a single site: if complex formation raises a site&rsquo;s p<em>K</em><sub>a</sub> by 1.5 units (from 6.0 to 7.5, a 10<sup>1.5</sup> &approx; 31.6-fold increase in proton affinity), then protonating that site must tighten protein&ndash;protein binding by the exact same 31.6-fold factor between the fully deprotonated and fully protonated states (<em>K</em><sub>d</sub>: 100 nM &rarr; 3.16 nM). At any finite pH, however, the population is a mixture of both protonation states, so stepping across the narrow window from pH 7.4 to pH 6.5 captures a 3.85-fold slice of that 31.6-fold ceiling&mdash;tightening the apparent <em>K</em><sub>d</sub> observed in solution from 46 nM to 12 nM (and boosting the bound fraction from 35% to 68% at a target concentration of 25 nM). Plugging p<em>K</em><sub>a</sub><sup><em>U</em></sup> = 6.0 and p<em>K</em><sub>a</sub><sup><em>B</em></sup> = 7.5 into <a href="#eq-acid-on-score">Eq. (5)</a> gives <em>S</em> &approx; +0.585, matching this 3.85-fold apparent <em>K</em><sub>d</sub> ratio (log<sub>10</sub> 3.85 &approx; 0.585).</p>
+
+  <figure id="fig-acid-on-linkage">
+    <img src="figures/fig_08_acid_on_linkage.png" alt="Worked single-site acid-on linkage example showing coupled binding and protonation cycle and binding curve across pH">
+    <figcaption><strong>Figure 8.</strong> Worked single-site acid-on linkage example: an ionisable site whose p<em>K</em><sub>a</sub> shifts from 6.0 (unbound) to 7.5 (bound) tightens binding 31.6-fold between the fully deprotonated and fully protonated states (<em>K</em><sub>d</sub>: 100 nM &rarr; 3.16 nM), tightening the apparent <em>K</em><sub>d</sub> observed in solution from 46 nM at pH 7.4 to 12 nM at pH 6.5.</figcaption>
+  </figure>
+</article>
+</body>
+</html>
