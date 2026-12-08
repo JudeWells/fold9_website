@@ -1,8 +1,17 @@
 # Fold9 holding page
 
 A minimal black holding page for `https://fold9labs.com/`, with white,
-left-aligned Geist Pixel text: Fold9, "molecule design.", and a direct email link
-to `jude@fold9labs.com`. No dependencies, JavaScript, or build step are required.
+left-aligned Geist Pixel text (`Fold9`, "molecule design.", and a direct email
+link to `jude@fold9labs.com`) paired with an interactive WebGL point-cloud
+visualization of the SymProFold-predicted *Phocaeicola vulgatus* (Pvul) S-layer
+protein lattice rendered as rotating floating white light dots. No external
+dependencies or build step are required.
+
+- `pvul-lattice.js` — quantized C-alpha coordinates for the mature Pvul monomer
+  (residues 26–1100) and p6 hexagonal lattice vectors extracted from SymProFold.
+- `lattice-viz.js` — zero-dependency WebGL renderer that expands the monomer
+  into a 19-unit-cell hexagonal lattice with additive light-dot shaders,
+  autonomous 3D rotation, pointer-drag orbit, and `prefers-reduced-motion` support.
 
 Geist Pixel Square is hosted locally in `fonts/`, with its OFL license included.
 Font source: [Vercel Geist](https://github.com/vercel/geist-font).
@@ -53,6 +62,6 @@ Reference: [GitHub Pages custom domain documentation](https://docs.github.com/en
 
 ## Other static hosting
 
-Upload `index.html` and the `fonts/` directory, connect `fold9labs.com` in the
-hosting provider's settings, and apply that provider's DNS records. No build
-command is needed.
+Upload `index.html`, `pvul-lattice.js`, `lattice-viz.js`, and the `fonts/`
+directory, connect `fold9labs.com` in the hosting provider's settings, and apply
+that provider's DNS records. No build command is needed.
