@@ -337,6 +337,7 @@
   let smoothPtrX = 0.0, smoothPtrY = 0.0;
 
   canvas.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "touch") return;
     dragging = true;
     lastX = e.clientX;
     lastY = e.clientY;
@@ -344,6 +345,7 @@
   });
 
   window.addEventListener("pointermove", function (e) {
+    if (e.pointerType === "touch") return;
     if (width > 0 && height > 0) {
       ptrX = (e.clientX / width - 0.5) * 2.0;
       ptrY = (e.clientY / height - 0.5) * 2.0;
